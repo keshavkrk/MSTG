@@ -1,0 +1,19 @@
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
+
+# Model checkpoints
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+
+weights/
+*.onnx

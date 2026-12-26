@@ -1,0 +1,261 @@
+{
+  "kind": "pilot",
+  "phase": "single",
+  "config": {
+    "device": "cuda",
+    "smoke": false,
+    "weights": "weights",
+    "seed": 42,
+    "fixture": false,
+    "size": 256,
+    "counts": [
+      378,
+      47,
+      47
+    ],
+    "official": null,
+    "workers": 2,
+    "threads": 4,
+    "model": {
+      "width": 32,
+      "texture": 64,
+      "mode": "local_stats",
+      "dilations": [
+        1,
+        2,
+        4,
+        8,
+        4,
+        2
+      ]
+    },
+    "disc": 64,
+    "amp": false,
+    "recompute": true,
+    "accumulate": 2,
+    "cache": 16,
+    "layers": [
+      3,
+      8,
+      17,
+      26
+    ],
+    "pose_weights": [
+      0.25,
+      0.25,
+      0.25,
+      0.25
+    ],
+    "temperature": 0.05,
+    "confidence": 0.2,
+    "epsilon": 0.01,
+    "loss": {
+      "content": 1.0,
+      "identity": 0.5,
+      "pose": 0.1,
+      "adv": 0.001
+    },
+    "lm": 0.1,
+    "deg": 1.0,
+    "mix": [
+      0.25,
+      0.4,
+      0.35
+    ],
+    "levels": [
+      0.25,
+      0.5,
+      1.0
+    ],
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "lr": 0.0001,
+    "decay": 1.0,
+    "save_every": 250,
+    "log_every": 20,
+    "sample_every": 250,
+    "max_batches": null,
+    "validation_batches": null,
+    "matrix": {
+      "M1": "baseline",
+      "M2": "robust",
+      "M3": "proposed",
+      "M4": "landmark_only",
+      "M5": "landmark"
+    },
+    "phases": {
+      "single": {
+        "epochs": 30,
+        "batch": 2,
+        "cap": 1,
+        "content_epochs": 1
+      },
+      "two": {
+        "epochs": 5,
+        "batch": 1,
+        "cap": 2,
+        "parent": "single"
+      },
+      "baseline": {
+        "epochs": 50,
+        "batch": 1,
+        "parent": "two"
+      },
+      "estimator": {
+        "epochs": 20,
+        "batch": 32,
+        "mixed": true
+      },
+      "robust": {
+        "epochs": 30,
+        "batch": 1,
+        "mixed": true,
+        "parent": "baseline"
+      },
+      "warm": {
+        "epochs": 5,
+        "batch": 1,
+        "mixed": true,
+        "condition": true,
+        "parent": "robust",
+        "warm": true
+      },
+      "proposed": {
+        "epochs": 30,
+        "batch": 1,
+        "mixed": true,
+        "condition": true,
+        "parent": "warm"
+      },
+      "landmark": {
+        "epochs": 10,
+        "batch": 1,
+        "mixed": true,
+        "condition": true,
+        "landmark": true,
+        "parent": "proposed"
+      },
+      "landmark_only": {
+        "epochs": 10,
+        "batch": 1,
+        "mixed": true,
+        "landmark": true,
+        "parent": "robust"
+      },
+      "joint": {
+        "epochs": 5,
+        "batch": 1,
+        "mixed": true,
+        "condition": true,
+        "landmark": true,
+        "joint": true,
+        "parent": "landmark"
+      }
+    },
+    "workflow": [
+      "single",
+      "two",
+      "baseline",
+      "estimator",
+      "robust",
+      "warm",
+      "proposed",
+      "landmark"
+    ],
+    "evaluate": [
+      "baseline",
+      "robust",
+      "proposed",
+      "landmark"
+    ],
+    "benchmark_steps": 100,
+    "warmup_steps": 5,
+    "bootstrap": 1000,
+    "batch_override": 1
+  },
+  "contract": {
+    "dataset": "available472",
+    "counts": [
+      378,
+      47,
+      47
+    ],
+    "seed": 42,
+    "model": {
+      "width": 32,
+      "texture": 64,
+      "mode": "local_stats",
+      "dilations": [
+        1,
+        2,
+        4,
+        8,
+        4,
+        2
+      ]
+    },
+    "fgdb": "equation5",
+    "condition": false,
+    "size": 256,
+    "fixture": false,
+    "smoke": false,
+    "training_profile": [
+      "single",
+      "two",
+      "baseline",
+      "estimator",
+      "robust",
+      "warm",
+      "proposed",
+      "landmark"
+    ]
+  },
+  "weights": {
+    "pose": "dcbb9e9dad569fff7a846263a77324fc34978fea2bfb039c012d710e1776ae44",
+    "identity": "ea0d488ce1faa1ee5007f41a30c73e3bdf4cbf5593a5ba043986ac9ba24642b7",
+    "arc": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
+    "landmarks": "cd938726adb1f15f361263cce2db9cb820c42585fa8796ec72ce19107f369a46",
+    "lpips": "7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02"
+  },
+  "manifest": "e2f30a596df6e1bfaf8c4604d5ae5286ae69c39863a7f9428a0e23298c679140",
+  "pilot_seed": 42,
+  "diagnostic_every": 50,
+  "validation_subjects": 3,
+  "origin": {
+    "policy": "matched scratch",
+    "seed": 42
+  },
+  "environment": {
+    "python": "3.11.9",
+    "torch": "2.7.1+cu126",
+    "vision": "0.22.1+cu126",
+    "cuda": "12.6",
+    "driver": "582.16",
+    "total_vram_mb": 16376,
+    "device": "NVIDIA RTX A4000",
+    "revision": null,
+    "source": "2b5f651e0d0a48c03f37e3aacaad631517193865e847ad3f50a97e618acf6241"
+  },
+  "budget": 100,
+  "status": "complete",
+  "attempted": 100,
+  "successful": 100,
+  "skipped": 0,
+  "failed": 0,
+  "interrupted": 0,
+  "epoch": 0,
+  "cursor": 200,
+  "G": 100,
+  "D": 0,
+  "nonfinite": 0,
+  "clipping_events": 0,
+  "train_seconds": 37.69293330000619,
+  "samples": 200,
+  "peak_mb": 1257,
+  "reserved_mb": 1548,
+  "clipping_configured": false,
+  "samples_s": 5.306034380719506,
+  "successful_windows_s": 2.653017190359753
+}

@@ -1,0 +1,20 @@
+{
+  "python": "3.11.9",
+  "torch": "2.7.1+cu126",
+  "vision": "0.22.1+cu126",
+  "cuda": "12.6",
+  "driver": "582.16",
+  "total_vram_mb": 16376,
+  "device": "NVIDIA RTX A4000",
+  "revision": null,
+  "source": "2b5f651e0d0a48c03f37e3aacaad631517193865e847ad3f50a97e618acf6241",
+  "weights": {
+    "pose": "dcbb9e9dad569fff7a846263a77324fc34978fea2bfb039c012d710e1776ae44",
+    "identity": "ea0d488ce1faa1ee5007f41a30c73e3bdf4cbf5593a5ba043986ac9ba24642b7",
+    "arc": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
+    "landmarks": "cd938726adb1f15f361263cce2db9cb820c42585fa8796ec72ce19107f369a46",
+    "lpips": "7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02"
+  },
+  "amp": false,
+  "dcn": "pass"
+}
