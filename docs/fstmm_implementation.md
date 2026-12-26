@@ -1,6 +1,6 @@
 # Statistical texture guidance for MSTG-GAN
 
-Both modes are selectable via `--texture`. GPU qualification compares matched common initial weights, splits, diagnostics and budgets. See [the operator procedure](../GPU_HANDOVER.md) and [the loss decomposition](pose_diagnostics.md). Selection still requires validation evidence.
+The owner has finalized `qco_v1` as the production FSTMM. `local_stats` remains available only for explicitly authorized legacy reproduction or experimental comparisons. Numerical qualification does not establish learning quality. See [the operator procedure](../GPU_HANDOVER.md) and [the loss decomposition](pose_diagnostics.md).
 
 ## Evidence and design decision
 
@@ -32,7 +32,7 @@ Use one sample or one region with $P=HW$ sites, $c$ channels and $N$ levels. Bel
 
 ## Implemented architecture and tensor trace
 
-Activate only through `model.mode: qco_v1`. The name fixes the conventions below, including level counts and pyramid scales. [configs/qco_qualification.yaml lines 1–2](../configs/qco_qualification.yaml#L1-L2) inherits the existing benchmark-only fixture profile. [mstg/models.py lines 129–156](../mstg/models.py#L129-L156) selects one branch at construction. The [original local_stats class, lines 52–71](../mstg/models.py#L52-L71) and [default configuration, line 11](../configs/base.yaml#L11) remain intact.
+The default `model.mode: qco_v1` fixes the conventions below, including level counts and pyramid scales. [configs/qco_qualification.yaml](../configs/qco_qualification.yaml) inherits the benchmark-only fixture profile. [mstg/models.py](../mstg/models.py) selects one branch at construction. The original local_stats class remains intact.
 
 The following is the forward pass at $w=32,t=64$. Omit the batch axis unless stated. $P=1024$, $N=128$, $K=8$, $r=s^2$ regions per scale $s$, $p$ storage slots per region. Each learned convolution or linear map has independent weights unless specified. All are bias-free except the final output. GN denotes one-group affine GroupNorm. No change to the downstream decoder is required.
 
@@ -60,7 +60,7 @@ The following is the forward pass at $w=32,t=64$. Omit the batch axis unless sta
 
 ### Versioning and fallback
 
-The resolved `config.model.mode` is stored in the training signature and checkpoint, with `width` and `texture`. [training.py 103–112, 135–152](../mstg/training.py#L103-L112) checks parent architecture and resume signature. [engine.py 21–25, 75–103](../mstg/engine.py#L21-L25) rejects unaccounted keys on transfer and requires strict generator restore. [inference.py 34–44](../mstg/inference.py#L34-L44) rebuilds from that configuration. Distinct parameter names also reject bare cross-mode state dictionaries. Use a fresh output directory and a single mode across the entire generator lineage. The existing default, initialization order and checkpoint keys for `local_stats` remain identical. Future incompatible QCO conventions require a different mode identifier.
+The resolved `config.model.mode` is stored in the training signature and checkpoint, with `width` and `texture`. Parent and resume checks compare configurations; inference requires an explicit recorded mode and strictly loads the corresponding architecture. Cross-mode weights are incompatible. Use a fresh output directory and a single mode across the generator lineage; the QCO single-stage baseline starts from scratch. For a deliberate legacy run select `--texture local_stats --allow-legacy-texture`. Future incompatible QCO conventions require a different mode identifier.
 
 ## Verification record
 
@@ -126,7 +126,7 @@ These single executions overlapped regression testing. They establish execution 
 
 The [recursive-gradient assessment](recursive_qualification.md) adds a mandatory step to the bounded QCO pilot. After the FP32 fixture benchmark below, run the [paired and synthetic GPU gradient checks](../GPU_HANDOVER.md#mandatory-recursive-gradient-check-for-qco_v1) on the same reviewed data. Include the resulting tables and coverage decision in the final GPU report.
 
-**GO for opt-in integration and GPU qualification. Hold default replacement and full training.** The two statistical pathways are supported by the citation. The precise FSTMM transfer is indeterminate. Seek Zeng's operator, sampling settings, branch inclusion, widths, normalization and bin conventions. Until then describe this as a Zhu-based adaptation. Any subsequent quality comparison should hold the subject split, inputs, supervision and training budget fixed across variants. Changed pooling, parameter capacity and normalization limit attribution of a gain to counting alone.
+**Owner decision: QCO is the production architecture.** Integration verification of the promotion is pending the current regression suite and CUDA qualification; full training remains on hold. The precise FSTMM transfer is indeterminate; describe this as a Zhu-based adaptation. Changed pooling, parameter capacity and normalization limit attribution of a quality change to counting alone.
 
 **NOT RUN** on RTX A4000, including memory, CUDA backward, AMP, full-loss hardware smoke and 100-window performance. **NOT RUN** for full-scale training or quality comparisons. Use the committed source checkout, since the prior ZIP predates this mode. From the project root in Windows PowerShell with the project CUDA environment and authorized weights installed, stop on each failure.
 

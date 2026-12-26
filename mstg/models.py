@@ -131,7 +131,7 @@ class STG(nn.Module):
         self,
         width=32,
         texture=64,
-        mode="local_stats",
+        mode="qco_v1",
         dilations=(1, 2, 4, 8, 4, 2),
         condition=False,
     ):

@@ -36,6 +36,16 @@ def select(cfg, dataset=None, texture=None, fgdb=None):
     return cfg
 
 
+def texture_mode(cfg, allow_legacy=False):
+    """Require an explicit architecture and opt-in for legacy production use."""
+    mode = cfg.get("model", {}).get("mode")
+    if mode not in ("qco_v1", "local_stats"):
+        raise ValueError("Missing or unknown FSTMM mode")
+    if mode == "local_stats" and not allow_legacy:
+        raise ValueError("local_stats requires explicit legacy or experimental authorization")
+    return mode
+
+
 def contract(cfg, phase):
     return {
         "dataset": profile(cfg),
@@ -102,6 +112,7 @@ def summary(manifest, cfg):
 def authorize(cfg, command, approved, allow):
     if command not in ("run", "phase"):
         return
+    texture_mode(cfg, cfg.get("allow_legacy_texture", False))
     if cfg["fixture"] or sum(cfg["counts"]) <= 8:
         if not (
             cfg["device"] == "cpu"

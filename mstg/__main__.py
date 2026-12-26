@@ -101,6 +101,7 @@ def arguments():
         parser.add_argument("--" + flag, action="store_true")
     parser.add_argument("--profile", choices=PROFILES)
     parser.add_argument("--texture", choices=["local_stats", "qco_v1"])
+    parser.add_argument("--allow-legacy-texture", action="store_true", help="Explicitly authorize legacy/experimental local_stats runs")
     parser.add_argument("--fgdb", choices=["equation5"])
     parser.add_argument("--approved-manifest")
     parser.add_argument("--authorize-training", action="store_true")
@@ -119,6 +120,8 @@ def main():
     cmd = args.action
     config = args.config or Path("configs/a4000.yaml")
     cfg = select(load(config), args.profile, args.texture, args.fgdb)
+    if args.allow_legacy_texture:
+        cfg["allow_legacy_texture"] = True
     authorize(cfg, cmd, args.approved_manifest, args.authorize_training)
     if args.require_a4000 and (
         cfg["device"] != "cuda"

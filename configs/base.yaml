@@ -8,7 +8,7 @@ counts: [720, 80, 127]
 official: null
 workers: 2
 threads: 4
-model: {width: 32, texture: 64, mode: local_stats, dilations: [1, 2, 4, 8, 4, 2]}
+model: {width: 32, texture: 64, mode: qco_v1, dilations: [1, 2, 4, 8, 4, 2]}
 disc: 64
 amp: false
 recompute: true

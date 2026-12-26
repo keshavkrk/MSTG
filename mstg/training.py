@@ -12,7 +12,7 @@ import yaml
 from .data import digest
 from .engine import Engine, move
 from .loading import KINDS, Pairs, loader
-from .profiles import contract
+from .profiles import contract, texture_mode
 from .runtime import Log, environment, memory, read, restore, rng, save, seed, sync
 
 
@@ -108,6 +108,7 @@ def _parent(path, signature, expected, explicit=False):
     if parent["manifest"] != signature["manifest"] or parent["weights"] != signature["weights"]:
         raise ValueError("Parent uses different manifest or feature weights")
     previous = parent["config"]
+    texture_mode(previous, allow_legacy=True)
     phase = parent.get("phase", expected)
     if parent.get("kind", "production") != "production" or parent.get(
         "contract", contract(previous, phase)
@@ -133,6 +134,10 @@ def _parent(path, signature, expected, explicit=False):
 
 def train(cfg, phase, manifest, out, hashes, init=None, stop_after=None):
     """Run one phase. Re-running resumes or skips only matching completed checkpoints."""
+    mode = texture_mode(cfg, cfg.get("allow_legacy_texture", False))
+    print(f"FSTMM MODE: {mode} | phase: {phase}", flush=True)
+    if phase == "single" and mode == "qco_v1" and init is not None:
+        raise ValueError("The QCO baseline single phase must start from scratch; resume its own checkpoint instead")
     if cfg.get("benchmark_only") or (
         sum(cfg["counts"]) <= 8
         and not (
@@ -201,6 +206,9 @@ def train(cfg, phase, manifest, out, hashes, init=None, stop_after=None):
         del base, estimator
     (folder / "resolved.yaml").write_text(yaml.safe_dump(cfg))
     log = Log(folder)
+    log.writer.add_text("fstmm_mode", mode, 0)
+    with (folder / "log.jsonl").open("a") as stream:
+        stream.write(json.dumps({"event": "architecture", "fstmm_mode": mode}) + "\n")
     print("Phase", phase, "checkpoint", latest, flush=True)
 
     def persist(improved=False):

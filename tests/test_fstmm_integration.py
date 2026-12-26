@@ -12,6 +12,7 @@ from mstg.models import FSTMM, MSTG
 from mstg.runtime import read, save
 from mstg.texture import QCOTexture
 from mstg.training import _parent
+from mstg.profiles import authorize, select, texture_mode
 
 
 def smoke():
@@ -20,13 +21,34 @@ def smoke():
     return cfg
 
 
+@pytest.mark.parametrize("name", ["base", "a4000", "ablation", "evaluation", "inference", "smoke"])
+def test_production_configuration_uses_qco(name):
+    cfg = load(Path("configs") / f"{name}.yaml")
+    assert texture_mode(cfg) == "qco_v1"
+    assert all("model" not in spec for spec in cfg["phases"].values())
+
+
+def test_legacy_requires_explicit_authorization():
+    cfg = select(load(Path("configs/base.yaml")), texture="local_stats")
+    with pytest.raises(ValueError, match="explicit legacy"):
+        texture_mode(cfg)
+    with pytest.raises(ValueError, match="explicit legacy"):
+        authorize(cfg, "run", "approved", True)
+    assert texture_mode(cfg, allow_legacy=True) == "local_stats"
+    cfg["allow_legacy_texture"] = True
+    authorize(cfg, "run", "approved", True)
+    del cfg["model"]["mode"]
+    with pytest.raises(ValueError, match="Missing or unknown"):
+        texture_mode(cfg, allow_legacy=True)
+
+
 def test_configuration_and_legacy_fallback():
     cfg = load(Path("configs/qco_qualification.yaml"))
     assert cfg["benchmark_only"] and cfg["model"]["mode"] == "qco_v1"
-    assert load(Path("configs/base.yaml"))["model"]["mode"] == "local_stats"
+    assert load(Path("configs/base.yaml"))["model"]["mode"] == "qco_v1"
     opts = {"width": 4, "texture": 8}
     torch.manual_seed(17)
-    old = MSTG(opts)
+    old = MSTG(dict(opts, mode="local_stats"))
     torch.manual_seed(17)
     selected = MSTG(dict(opts, mode="local_stats"))
     assert isinstance(selected.stg.fstmm, FSTMM)
@@ -148,6 +170,7 @@ def test_accumulation_reload_and_architecture_guard(tmp_path):
     conditioned = MSTG(cfg["model"], True)
     transfer(conditioned, state["generator"])
     legacy_cfg = load(Path("configs/smoke.yaml"))
+    legacy_cfg["model"]["mode"] = "local_stats"
     legacy = MSTG(legacy_cfg["model"])
     with pytest.raises(ValueError, match="architecture differs"):
         _parent(

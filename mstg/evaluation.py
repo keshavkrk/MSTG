@@ -17,6 +17,7 @@ from .loading import KINDS, Pairs, cases, degrade, picture, sample_seed, tensor
 from .losses import points, reliable
 from .models import resize
 from .runtime import environment, memory, strip, sync
+from .profiles import texture_mode
 
 
 def pixel_metrics(y, t):
@@ -168,6 +169,7 @@ def summarize(rows, path, cfg):
 
 @torch.inference_mode()
 def evaluate(cfg, manifest, out, paths, hashes):
+    mode = texture_mode(cfg, cfg.get("allow_legacy_texture", False))
     device = cfg["device"]
     ds = Pairs(manifest, "test", cfg["seed"])
     folder = out / "metrics"
@@ -175,6 +177,7 @@ def evaluate(cfg, manifest, out, paths, hashes):
     metrics = Metrics(cfg)
     rows = []
     report = {
+        "fstmm_mode": mode,
         "config": cfg,
         "environment": environment(device),
         "manifest": digest(manifest),
@@ -237,6 +240,7 @@ def evaluate(cfg, manifest, out, paths, hashes):
                         [x[0], *[y[0] for y in ys], target[0]],
                     )
         report["models"][net.phase] = dict(
+            fstmm_mode=net.cfg["model"]["mode"],
             checkpoint=digest(path),
             parameters=sum(p.numel() for p in net.model.parameters()),
             **memory(device),

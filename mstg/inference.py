@@ -10,7 +10,7 @@ from .crops import detect, square
 from .data import ANGLES
 from .loading import picture, tensor
 from .models import MSTG
-from .profiles import contract
+from .profiles import contract, texture_mode
 from .runtime import read
 
 
@@ -33,6 +33,7 @@ class Predictor:
     def __init__(self, path: Path, device="cpu"):
         checkpoint = read(path)
         self.cfg = cfg = checkpoint["config"]
+        texture_mode(cfg, allow_legacy=True)
         self.phase = checkpoint["phase"]
         self.weights = checkpoint.get("weights")
         if checkpoint.get("kind", "production") != "production" or checkpoint.get(
