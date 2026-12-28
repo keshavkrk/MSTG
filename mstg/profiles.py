@@ -82,7 +82,16 @@ def verify_portable(folder, cfg, approved):
             and r.get("status") == "auto_validated"
             and cfg.get("release", {}).get("quality_control")
         )
-        if not auto and r["action"] not in ("reviewed", "manual", "accept"):
+        if cfg.get("experimental_release"):
+            from .experimental import COUNTS
+
+            if (
+                cfg.get("release", {}).get("status") != "experimental"
+                or r["action"] != r.get("status")
+                or r["action"] not in COUNTS
+            ):
+                raise ValueError("Invalid experimental action")
+        elif not auto and r["action"] not in ("reviewed", "manual", "accept"):
             raise ValueError("Unapproved crop")
         if r["image_path"] != f"crops/{r['subject_id']}/{int(r['angle'])}.png":
             raise ValueError("Noncanonical crop path")

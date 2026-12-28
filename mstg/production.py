@@ -48,7 +48,7 @@ def identity(cfg, sha):
         "geometry": "C",
         "geometry_sha256": GEOMETRY,
         "source": SOURCE,
-        "status": "certified",
+        "status": "experimental" if cfg.get("experimental_release") else "certified",
         "code": revision(CONFIG.parent),
         "format": "256x256 RGB PNG",
         "detectors": production()["models"],
@@ -65,6 +65,21 @@ def identity(cfg, sha):
         )
     ):
         raise ValueError("Missing or incompatible certified V5.1 Configuration C provenance")
+    if cfg.get("experimental_release"):
+        from .experimental import AUTH
+        from .experimental import COUNTS as STATES
+
+        if (
+            proof.get("authorization") != AUTH
+            or proof.get("certified") is not False
+            or not proof.get("confirmation")
+            or proof.get("states") != STATES
+            or proof["plan"] != PLAN
+            or proof["log"] != IMPORT
+            or proof["pilot"] != PILOT
+        ):
+            raise ValueError("Missing experimental authorization evidence")
+        return
     if sum(COUNTS) == 472:
         qc = proof.get("quality_control", {})
         states = qc.get("states", {})
@@ -130,6 +145,14 @@ def preflight(cfg, manifest, phase, initialization):
     identity(dict(cfg, release=proof), sha)
     if digest(manifest) != sha or (folder / "manifest.sha256").read_text().strip() != sha:
         raise ValueError("Manifest fingerprint mismatch")
+    if cfg.get("experimental_release"):
+        from .experimental import verify
+
+        verify(folder, proof, sha)
+        verify_portable(folder, dict(cfg, release=proof), sha)
+        cfg["release"] = proof
+        print("EXPERIMENTAL V5.1 C | owner risk accepted | uncertified |", sha, flush=True)
+        return
     risk = "quality_control" in proof
     reviewed = (RiskReview if risk else Review)(folder, released=True)
     rows = reviewed.rows()

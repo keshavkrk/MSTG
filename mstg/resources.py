@@ -8,8 +8,6 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-import py7zr
-
 from .data import digest
 from .features import FILES, resources
 
@@ -98,6 +96,9 @@ def install(folder):
                 with zipfile.ZipFile(raw) as z, z.open(name) as member, stage.open("xb") as dest:
                     shutil.copyfileobj(member, dest)
             if k == "identity":
+                # Training with provisioned weights does not need the 7z decoder.
+                import py7zr
+
                 with py7zr.SevenZipFile(raw) as z:
                     if z.getnames() != [name]:
                         raise ValueError("Unexpected SphereFace contents")

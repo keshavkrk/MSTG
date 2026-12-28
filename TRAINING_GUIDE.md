@@ -1,6 +1,8 @@
 # Training and experimental protocol
 
-Follow [production preprocessing](PRODUCTION_PREPROCESSING.md) and [GPU handover](GPU_HANDOVER.md) first. Only certified V5.1 C with qco_v1 and the fixed 378/47/47 split is eligible. Use a new outputs/production/available472/v5_1_qco_v1 root. Every training command below requires separate authorization. The single phase starts fresh. Resume and parent checks include the approved manifest, release and geometry.
+For the owner-authorized experimental release use [RDEV experimental instructions](RDEV_EXPERIMENTAL.md). It has a separate manifest, configuration and run directory.
+
+For strict production follow [production preprocessing](PRODUCTION_PREPROCESSING.md) and [GPU handover](GPU_HANDOVER.md) first. Only certified V5.1 C with qco_v1 and the fixed 378/47/47 split is eligible. Use a new outputs/production/available472/v5_1_qco_v1 root. Every training command below requires separate authorization. The single phase starts fresh. Resume and parent checks include the approved manifest, release and geometry.
 
 ## Master and individual commands
 

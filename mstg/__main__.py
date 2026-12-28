@@ -180,7 +180,11 @@ def main():
         and args.out is None
         and cmd not in ("weights", "check", "env", "inspect")
     ):
-        out = Path("outputs/production/available472/v5_1_qco_v1")
+        out = Path(
+            "outputs/experimental/available472/v5_1_qco_v1"
+            if cfg.get("experimental_release")
+            else "outputs/production/available472/v5_1_qco_v1"
+        )
     if cmd == "weights":
         return install(Path(cfg["weights"]))
     if cmd in ("env", "check"):
@@ -229,6 +233,8 @@ def main():
             parser.error(
                 "Use python -m preprocessing for V5.1. Production requires certified --data"
             )
+        if cfg.get("experimental_release") and not args.data:
+            parser.error("Experimental data requires an explicit --data path")
         args.data = args.data or DATA
         cfg["approved_manifest"] = (args.approved_manifest or "").lower()
     if (args.root is None) == (args.data is None) or (
