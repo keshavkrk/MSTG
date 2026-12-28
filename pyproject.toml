@@ -11,4 +11,7 @@ pythonpath = ["."]
 line-length = 100
 
 [tool.setuptools.packages.find]
-include = ["mstg*"]
+include = ["mstg*", "preprocessing*"]
+
+[tool.setuptools.package-data]
+preprocessing = ["config_v5_1.yaml"]

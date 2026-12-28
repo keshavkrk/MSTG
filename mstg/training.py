@@ -121,6 +121,9 @@ def _parent(path, signature, expected, explicit=False):
         or previous.get("fgdb", "equation5") != signature["config"].get("fgdb", "equation5")
     ):
         raise ValueError("Parent feature profile or architecture differs")
+    from .production import checkpoint
+
+    checkpoint(parent, signature["config"])
     if not explicit:
         last = read(path.with_name("latest.pt"))
         if (
@@ -137,7 +140,9 @@ def train(cfg, phase, manifest, out, hashes, init=None, stop_after=None):
     mode = texture_mode(cfg, cfg.get("allow_legacy_texture", False))
     print(f"FSTMM MODE: {mode} | phase: {phase}", flush=True)
     if phase == "single" and mode == "qco_v1" and init is not None:
-        raise ValueError("The QCO baseline single phase must start from scratch; resume its own checkpoint instead")
+        raise ValueError(
+            "The QCO baseline single phase must start from scratch; resume its own checkpoint instead"
+        )
     if cfg.get("benchmark_only") or (
         sum(cfg["counts"]) <= 8
         and not (
@@ -148,6 +153,15 @@ def train(cfg, phase, manifest, out, hashes, init=None, stop_after=None):
         )
     ):
         raise ValueError("Qualification data is restricted to benchmarks")
+    from .production import checkpoint, preflight
+
+    latest_path = directory(out, phase) / "latest.pt"
+    preflight(
+        cfg,
+        manifest,
+        phase,
+        latest_path if latest_path.exists() else dependencies(cfg, out, phase, init) or "fresh",
+    )
     seed(cfg)
     folder = directory(out, phase)
     folder.mkdir(exist_ok=True, parents=True)
@@ -169,6 +183,7 @@ def train(cfg, phase, manifest, out, hashes, init=None, stop_after=None):
     env = environment(cfg["device"])
     if latest.exists():
         state = read(latest)
+        checkpoint(state, cfg)
         if state.get("kind", "production") != "production" or state.get(
             "contract", contract(cfg, phase)
         ) != contract(cfg, phase):
@@ -288,6 +303,9 @@ def train(cfg, phase, manifest, out, hashes, init=None, stop_after=None):
 
 def benchmark(cfg, manifest, out, steps=None):
     """Untrained full objective dry run. Never writes training checkpoints."""
+    from .production import preflight
+
+    preflight(cfg, manifest, "benchmark", "fresh")
     seed(cfg)
     engine = Engine(cfg, "landmark")
     data = batches(manifest, cfg, "landmark", "train", 0)

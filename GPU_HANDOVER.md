@@ -78,63 +78,45 @@ Invoke-MstgStep -m scripts.gradient_report $grad
 Invoke-MstgStep -m scripts.pose_attribution --device cuda --root $sample --data "$q/data" --out "$q/pose"
 ~~~
 
-## 3. Prepare the authorized study collection
+## 3. Verify the certified study release
 
-The lead supplies `available472` (provisional 378/47/47) or `original927` (720/80/127), the authorized root and protocol. Do not combine collections or noisepic. A missing collection need not block hardware qualification. Keep the restricted fixture results separate. Confirm the [profile and exclusion rules](TRAINING_GUIDE.md#dataset-approval).
-
-~~~powershell
-$setName = Read-Host 'Lead-approved profile name'
-if ($setName -notin 'available472','original927') { throw 'Study profile required' }
-$raw = (Read-Host 'Authorized paired collection root').Trim('"')
-$prep = "outputs/$setName"
-$source = @('--profile',$setName,'--root',$raw,'--out',$prep)
-Invoke-MstgStep -m mstg inspect @source
-Invoke-MstgStep -m mstg prepare @source
-Invoke-MstgStep -m mstg review @source
-~~~
-
-Follow the same human review procedure. Run the next command only after review. Send `data/summary.json` and `data/inventory_summary.json` to the lead. Stop for independent manifest approval.
+Follow the [production guide](PRODUCTION_PREPROCESSING.md) for private transfer and regression verification. Leave the CUDA environment separate from face detection. Stop if the authorized release or independently supplied hash is unavailable. The following is read-only.
 
 ~~~powershell
-Invoke-MstgStep -m mstg prepare @source --approve-crops
-~~~
-
-For pre-approved portable crops, skip raw preparation and point `$dataDir` to the directory containing `manifest.csv` and `crops`. Set `$setName` as above. Obtain the digest separately, never from the transferred study tree itself. Recreate these variables on resume.
-
-~~~powershell
-$dataDir = (Read-Host 'Approved data folder, for example outputs/available472/data').Trim('"')
-$sha = (Read-Host 'Manifest SHA-256 supplied by the lead').Trim()
+$setName = 'available472'
+$dataDir = 'outputs/TFD_processed_v5_1'
+$sha = (Read-Host 'Independently approved manifest SHA-256').Trim()
 $dataset = @('--profile',$setName,'--data',$dataDir,'--approved-manifest',$sha)
-Invoke-MstgStep -m mstg verify-data @dataset
-Invoke-MstgStep -m scripts.workload --profile $setName --out "$q/workload.json"
+Invoke-MstgStep -m mstg.production --data $dataDir --approved-manifest $sha --name single
+Invoke-MstgStep -m mstg verify-data @dataset --require-a4000
 ~~~
 
 ## 4. Production-size benchmarks
 
-Use both variants with the same approved study data. Inspect the three-window results before continuing. On memory failure stop other jobs and preserve the error. Never detach stages, skip losses or change widths. The benchmark trains a disposable fresh landmark-phase model. It saves no pilot or production checkpoint. It performs five unmeasured warm-up attempts and then exactly 3 or 100 **measured attempted windows**, each of two microbatches at batch one. The first measured window contains a five-stage example. It cycles through the loader and can cross an epoch boundary. Both measured and warm-up skips fail qualification. `benchmark.json` is the latest copy. Retain both numbered files. A benchmark is not a time estimate for every phase.
+Only after separate authorization, use qco_v1 on the certified release. Inspect the three-window results before continuing. On memory failure stop other jobs and preserve the error. Never detach stages, skip losses or change widths. The benchmark trains a disposable fresh landmark-phase model. It saves no pilot or production checkpoint. It performs five unmeasured warm-up attempts and then exactly 3 or 100 **measured attempted windows**, each of two microbatches at batch one. The first measured window contains a five-stage example. It cycles through the loader and can cross an epoch boundary. Both measured and warm-up skips fail qualification. `benchmark.json` is the latest copy. Retain both numbered files. A benchmark is not a time estimate for every phase.
 
 ~~~powershell
-foreach ($mode in 'local_stats','qco_v1') {
+foreach ($mode in 'qco_v1') {
     Invoke-MstgStep -m mstg benchmark @dataset --require-a4000 --texture $mode --fgdb equation5 --steps 3 --out "$q/study/$mode"
 }
 ~~~
 
 ~~~powershell
-foreach ($mode in 'local_stats','qco_v1') {
+foreach ($mode in 'qco_v1') {
     Invoke-MstgStep -m mstg benchmark @dataset --require-a4000 --texture $mode --fgdb equation5 --steps 100 --out "$q/study/$mode"
 }
 ~~~
 
 AMP is optional and separately authorized after FP32. Use a fresh root, first `Invoke-MstgStep -m mstg check --config configs/amp.yaml --require-a4000 --out outputs/amp` and `Invoke-MstgStep -m scripts.probe_fstmm --device cuda --recursive --amp`. Repeat both benchmark blocks and selected pilots with `--config configs/amp.yaml` and fresh AMP output roots. Validation diagnostics continue in FP32. Never resume an FP32 optimizer in AMP.
 
-## 5. Bounded matched pilots
+## 5. Bounded QCO pilots
 
-Proceed only after the lead accepts the GPU checks and authorizes the pilot budget. The following **separate** blocks each authorize a maximum of 100 attempts per variant and phase. Execute only the requested blocks. The default seed is 42. One paired block uses up to 200 attempts. All three total up to 600. Use the same approved validation panel, seed and budget for each comparison. This short single-stage run stays within content-only warm-up on both study profiles.
+Only proceed after GPU acceptance and explicit pilot authorization. Each block permits up to 100 attempts. The single pilot begins with fresh QCO weights.
 
 ~~~powershell
-$trial = 'outputs/trial42'
+$trial = 'outputs/v5_1_trial42'
 $pilotArgs = $dataset + @('--require-a4000','--fgdb','equation5','--pilot-seed','42','--validation-subjects','3','--diagnostic-every','50','--out',$trial)
-foreach ($mode in 'local_stats','qco_v1') {
+foreach ($mode in 'qco_v1') {
     Invoke-MstgStep -m mstg pilot @pilotArgs --texture $mode --pilot-phase single --scratch --windows 100
 }
 ~~~
@@ -142,13 +124,13 @@ foreach ($mode in 'local_stats','qco_v1') {
 Inspect the summaries and validation panels first. The next block transfers the last successful single-stage pilot weights and starts fresh optimizers.
 
 ~~~powershell
-foreach ($mode in 'local_stats','qco_v1') {
+foreach ($mode in 'qco_v1') {
     Invoke-MstgStep -m mstg pilot @pilotArgs --texture $mode --pilot-phase two --init-from "$trial/pilots/$mode/single/latest.pt" --windows 100
 }
 ~~~
 
 ~~~powershell
-foreach ($mode in 'local_stats','qco_v1') {
+foreach ($mode in 'qco_v1') {
     Invoke-MstgStep -m mstg pilot @pilotArgs --texture $mode --pilot-phase baseline --init-from "$trial/pilots/$mode/two/latest.pt" --windows 100
 }
 ~~~
@@ -173,12 +155,11 @@ Keep pilot `latest.pt` locally for recovery. Review `strips/000000_000.png` and 
 
 ## 7. Authorized production only
 
-Require a signed-off profile and hash, guide-selected variant, FP32 results, adequate pilot evidence and budget. The lead supplies the mode. Never copy a pilot checkpoint into production. The following single launch automatically sequences single, two, baseline, estimator, robust, warm, proposed and landmark. It leaves the test set untouched.
+Require explicit approval after certification, FP32 checks and controlled learning pilots. Start in a fresh directory. Never initialize production from a pilot or historical checkpoint.
 
 ~~~powershell
-$chosen = Read-Host 'FSTMM variant named in the written training approval'
-if ($chosen -notin 'local_stats','qco_v1') { throw 'Approved variant required' }
-$trainDir = "outputs/production/$setName/$chosen"
+$chosen = 'qco_v1'
+$trainDir = 'outputs/production/available472/v5_1_qco_v1'
 $prod = $dataset + @('--require-a4000','--texture',$chosen,'--fgdb','equation5','--out',$trainDir)
 $abl = $prod + @('--config','configs/ablation.yaml')
 Invoke-MstgStep -m mstg run @prod --authorize-training

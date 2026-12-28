@@ -1,0 +1,19 @@
+# Historical V5 control only. Explicit --config preprocessing/config.yaml --version v5.
+version: tfd-v5.1
+size: 256
+factor: 1.55
+up: 0.08
+extreme_floor: 0.92
+extreme_up: 0.23
+width_floor: 1.35
+padding: 114
+low: 0.70
+blur: 45
+agreement: 0.35
+input: 640
+retry: 1024
+nms: 0.4
+threshold: 0.5
+models:
+  scrfd: [scrfd_10g_kps.onnx, 5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91]
+  retina: [retinaface_mv1_0.25.onnx, b7a7acab55e104dce6f32cdfff929bd83946da5cd869b9e2e9bdffafd1b7e4a5]

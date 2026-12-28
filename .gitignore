@@ -1,6 +1,18 @@
 
 # Virtual environment
 .venv/
+.venv-preprocess/
+/dataset/
+/outputs/
+/TFD_processed_*/
+/reports/preprocessing_v5/*
+!/reports/preprocessing_v5/*.md
+!/reports/preprocessing_v5/DETECTOR_BENCHMARK.csv
+/reports/preprocessing_v5_1/*
+!/reports/preprocessing_v5_1/*.md
+/preprocessing/models/
+/reports/preprocessing_production/
+/.pytest_cache/
 
 # Python cache
 __pycache__/

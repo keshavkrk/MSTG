@@ -16,8 +16,8 @@ from .inference import Predictor
 from .loading import KINDS, Pairs, cases, degrade, picture, sample_seed, tensor
 from .losses import points, reliable
 from .models import resize
-from .runtime import environment, memory, strip, sync
 from .profiles import texture_mode
+from .runtime import environment, memory, strip, sync
 
 
 def pixel_metrics(y, t):
@@ -169,6 +169,9 @@ def summarize(rows, path, cfg):
 
 @torch.inference_mode()
 def evaluate(cfg, manifest, out, paths, hashes):
+    from .production import preflight
+
+    preflight(cfg, manifest, "evaluation", paths)
     mode = texture_mode(cfg, cfg.get("allow_legacy_texture", False))
     device = cfg["device"]
     ds = Pairs(manifest, "test", cfg["seed"])
@@ -188,6 +191,7 @@ def evaluate(cfg, manifest, out, paths, hashes):
         net = Predictor(path, device)
         if (
             net.manifest != report["manifest"]
+            or net.cfg.get("release") != cfg.get("release")
             or net.weights != hashes
             or any(net.cfg[k] != cfg[k] for k in ("model", "size", "smoke", "counts", "seed"))
             or net.cfg.get("fgdb", "equation5") != cfg.get("fgdb", "equation5")

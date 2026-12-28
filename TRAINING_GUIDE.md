@@ -1,6 +1,6 @@
 # Training and experimental protocol
 
-Read [GPU_HANDOVER.md](GPU_HANDOVER.md) first. Run commands in the project root with the 3.11 virtual environment active. Use one output root per experiment family. Default production output is `outputs/a4000`. The PowerShell examples assume the approved `$prod`, `$py`, `$trainDir` and `$abl` variables from the GPU handover. Stop before any production command until the project lead grants authorization.
+Follow [production preprocessing](PRODUCTION_PREPROCESSING.md) and [GPU handover](GPU_HANDOVER.md) first. Only certified V5.1 C with qco_v1 and the fixed 378/47/47 split is eligible. Use a new outputs/production/available472/v5_1_qco_v1 root. Every training command below requires separate authorization. The single phase starts fresh. Resume and parent checks include the approved manifest, release and geometry.
 
 ## Master and individual commands
 
@@ -39,7 +39,7 @@ Append `--resume` to require an existing latest checkpoint for a phase. Append `
 | evaluation, inference | Full metric settings and CPU inference respectively |
 | ablation, ablation_cpu | Optional matched training on the GPU and offline integration exercise |
 
-Each YAML can inherit a parent with `extends`. Mapping keys merge recursively. Lists replace the parent list. Store approved split changes in a separate YAML. For example, to preserve an official test list, extend a4000 and set `official: data/official_test_ids.txt` to a whitespace-separated list of exactly 127 subject folder names. Default training uses an independent seed-42 split. The retained counts must sum to the complete retained population. Never pick the split after seeing scores.
+Each YAML inherits through extends. The historical original927 workload remains for planning only. Changes to counts, seed or excluded subjects require an explicit profile decision.
 
 ## Dataset approval
 

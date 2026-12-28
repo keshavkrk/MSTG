@@ -11,6 +11,10 @@ def build(checkpoint, baseline, device):
 
     proposed = Predictor(checkpoint, device)
     reference = Predictor(baseline, device) if baseline else None
+    if proposed.cfg["fixture"] or (
+        reference and (reference.cfg["fixture"] or reference.manifest != proposed.manifest)
+    ):
+        raise ValueError("The production demo requires matching certified checkpoints")
 
     def prepare(im, ready, manual):
         if im is None:
@@ -22,6 +26,8 @@ def build(checkpoint, baseline, device):
             raise gr.Error(str(exc)) from exc
 
     def run(im, angle):
+        if angle is None:
+            raise gr.Error("Supply a known downward angle")
         if im is None:
             raise gr.Error("Review the crop first")
         _, gallery, result, d = proposed.predict(im, int(angle), prepared=True)
@@ -37,10 +43,10 @@ def build(checkpoint, baseline, device):
         with gr.Row():
             im = gr.Image(type="pil", label="Input", sources=["upload"])
             preview = gr.Image(type="pil", label="Review crop", interactive=False)
-        prepared = gr.Checkbox(label="Already cropped square")
+        prepared = gr.Checkbox(label="Prepared V5.1 C RGB square")
         manual = gr.Textbox(label="Optional manual box in pixels (left top side)")
         gr.Button("Preview crop").click(prepare, [im, prepared, manual], preview)
-        angle = gr.Radio(list(ANGLES), value=75, label="Downward pitch in degrees")
+        angle = gr.Radio(list(ANGLES), label="Known downward pitch in degrees")
         go = gr.Button("Generate", variant="primary")
         with gr.Row():
             base = gr.Image(label="Baseline", visible=bool(reference))

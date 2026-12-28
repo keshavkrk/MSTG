@@ -1,8 +1,10 @@
 # Degradation-Aware MSTG-GAN
 
+**Production requires qco_v1 and certified V5.1 Configuration C.** [Owner review and RDEV commands](PRODUCTION_PREPROCESSING.md) · [Risk-based certification](docs/risk_certification.md). Candidate review is in progress. Release and training are blocked.
+
 Research code for supervised downward-pitch face frontalization on authorized paired TFD images. A shared generator predicts a sequence of 15° corrections. The proposed model estimates four added degradations once and modulates three decoder levels. It produces no separate restored image.
 
-**Ready for transfer and FP32 qualification. Full training is on hold.** Use [the operator commands and approval gates](GPU_HANDOVER.md). The default remains `local_stats`. Test `qco_v1` as a separate candidate. Both use Eq. 5 FGDB and the same six DGG blocks. See [Stage 2 attribution](docs/pose_diagnostics.md) and the [workload and recovery guide](TRAINING_GUIDE.md). No CUDA fit, convergence or exact replication claim has been established.
+Use [GPU_HANDOVER.md](GPU_HANDOVER.md) for workstation verification. Training remains blocked pending certification and controlled learning pilots.
 
 ## Local CPU quick start
 
@@ -12,17 +14,17 @@ Install Python 3.11 x64. From PowerShell in the project root run
 powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 cpu
 $py = ".\.venv\Scripts\python.exe"
 & $py -m pytest -q
-& $py -m mstg inspect --root dataset/temp_face --out outputs/inventory
-& $py -m mstg prepare --config configs/smoke.yaml --root dataset/temp_face --out outputs/quick
-& $py -m mstg review --config configs/smoke.yaml --root dataset/temp_face --out outputs/quick
+& $py -m mstg inspect --root path/to/fixture8 --out outputs/inventory
+& $py -m mstg prepare --config configs/smoke.yaml --root path/to/fixture8 --out outputs/quick
+& $py -m mstg review --config configs/smoke.yaml --root path/to/fixture8 --out outputs/quick
 ~~~
 
 Check the boxes and save corrections before approving. If a graphical desktop is unavailable, follow the sheet instructions in [GPU_HANDOVER.md](GPU_HANDOVER.md).
 
 ~~~powershell
-& $py -m mstg prepare --config configs/smoke.yaml --root dataset/temp_face --out outputs/quick --approve-crops
-& $py -m mstg run --config configs/smoke.yaml --root dataset/temp_face --out outputs/quick
-& $py -m mstg evaluate --config configs/smoke.yaml --root dataset/temp_face --out outputs/quick
+& $py -m mstg prepare --config configs/smoke.yaml --root path/to/fixture8 --out outputs/quick --approve-crops
+& $py -m mstg run --config configs/smoke.yaml --root path/to/fixture8 --out outputs/quick
+& $py -m mstg evaluate --config configs/smoke.yaml --root path/to/fixture8 --out outputs/quick
 & $py -m mstg infer --checkpoint outputs/quick/checkpoints/landmark/best.pt --image outputs/quick/data/crops/1/75.png --prepared --angle 75 --out outputs/quick
 ~~~
 
@@ -30,7 +32,7 @@ The smoke profile uses 64² images, four base channels, the real DCN, analytical
 
 ## Workstation
 
-Use [GPU_HANDOVER.md](GPU_HANDOVER.md) from a fresh checkout. Select `original927`, provisional `available472` or qualification-only `fixture8`. A reviewed manifest SHA-256 accompanies prepared crops. The separate `pilot` command defaults to 100 attempts, writes only below `pilots/` and has no transition into production. Real production `run` needs the approved manifest digest and `--authorize-training`. It sequences eight phases. The held-out set is scored only by `evaluate`.
+Use [GPU_HANDOVER.md](GPU_HANDOVER.md) from a fresh checkout. Use `available472` for production or `fixture8` for restricted qualification. A reviewed manifest SHA-256 accompanies prepared crops. The separate `pilot` command defaults to 100 attempts, writes only below `pilots/` and has no transition into production. Real production `run` needs the approved manifest digest and `--authorize-training`. It sequences eight phases. The held-out set is scored only by `evaluate`.
 
 ## Repository map
 

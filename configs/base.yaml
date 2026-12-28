@@ -4,7 +4,7 @@ weights: weights
 seed: 42
 fixture: false
 size: 256
-counts: [720, 80, 127]
+counts: [378, 47, 47]
 official: null
 workers: 2
 threads: 4

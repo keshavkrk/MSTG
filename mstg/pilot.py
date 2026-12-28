@@ -145,6 +145,9 @@ def pilot(
     folder = out / "pilots" / mode / phase
     folder.mkdir(exist_ok=True, parents=True)
     latest = folder / "latest.pt"
+    from .production import preflight
+
+    preflight(cfg, manifest, phase, latest if resume else init or "fresh pilot")
     ledger = folder / "attempt.json"
     if not resume and any(folder.iterdir()):
         raise ValueError("Use --resume or a fresh pilot directory")
@@ -184,7 +187,7 @@ def pilot(
         "train_seconds": 0.0,
         "samples": 0,
     }
-    origin = {"policy": "matched scratch", "seed": pilot_seed}
+    origin = {"policy": "matched scratch" if cfg["fixture"] else "fresh qco_v1", "seed": pilot_seed}
     peaks = {}
     if state is not None:
         peaks = state.get("peaks", {})
@@ -225,7 +228,7 @@ def pilot(
                 "origin": parent["origin"],
             }
             del parent
-        else:
+        elif cfg["fixture"]:
             align(engine, pilot_seed)
         seed(trial)
         write(ledger, {"attempted": 0})

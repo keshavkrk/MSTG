@@ -1,3 +1,3 @@
-# Provisional independent split. Requires dataset provenance and explicit approval.
+# Fixed V5.1 study split. Production requires a certified release and independent SHA-256.
 extends: a4000.yaml
 counts: [378, 47, 47]

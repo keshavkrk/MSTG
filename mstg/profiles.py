@@ -77,7 +77,12 @@ def verify_portable(folder, cfg, approved):
     for r, e in zip(rows, expected, strict=True):
         if r["split"] != e["split"] or r["seed"] != str(e["seed"]):
             raise ValueError("Unexpected split or seed")
-        if r["action"] not in ("reviewed", "manual", "accept"):
+        auto = (
+            r["action"] == "auto_validated"
+            and r.get("status") == "auto_validated"
+            and cfg.get("release", {}).get("quality_control")
+        )
+        if not auto and r["action"] not in ("reviewed", "manual", "accept"):
             raise ValueError("Unapproved crop")
         if r["image_path"] != f"crops/{r['subject_id']}/{int(r['angle'])}.png":
             raise ValueError("Noncanonical crop path")
@@ -88,6 +93,8 @@ def verify_portable(folder, cfg, approved):
             if im.mode != "RGB" or im.size != (cfg["size"], cfg["size"]) or im.format != "PNG":
                 raise ValueError("Expected a correctly sized RGB PNG")
             key = hashlib.sha256(im.tobytes()).digest()
+            if key in pixels and cfg.get("release", {}).get("quality_control"):
+                raise ValueError("Duplicate decoded image in certified data")
             if pixels.setdefault(key, r["subject_id"]) != r["subject_id"]:
                 raise ValueError("Duplicate decoded crop across subjects")
     return manifest

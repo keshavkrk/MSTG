@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
-import cv2
 import torch
-from PIL import Image
+from PIL import Image, ImageOps
 
-from .crops import detect, square
+from preprocessing.geometry import render
+from preprocessing.production import production
+
 from .data import ANGLES
 from .loading import picture, tensor
 from .models import MSTG
@@ -16,24 +17,29 @@ from .runtime import read
 
 def crop(im: Image.Image, size: int, box=None, prepared=False):
     if prepared:
-        if im.width != im.height:
-            raise ValueError("Prepared input must be a reviewed square crop")
-        box = 0, 0, im.width
+        if box is not None or im.size != (size, size) or im.mode != "RGB":
+            raise ValueError("Prepared input must be exact-size RGB without --box")
+        return im.copy()
     if box is None:
-        detector = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-        )
-        box, _, reason = detect(im, detector)
-        if not box:
-            raise ValueError(f"{reason}. Supply a manual crop or a reviewed square.")
-    return square(im, box, size)
+        raise ValueError("Prepare with python -m preprocessing.single or supply --box")
+    if size != 256:
+        raise ValueError("Use prepared images for fixtures")
+    return render(ImageOps.exif_transpose(im).convert("RGB"), box, production())
 
 
 class Predictor:
     def __init__(self, path: Path, device="cpu"):
         checkpoint = read(path)
         self.cfg = cfg = checkpoint["config"]
-        texture_mode(cfg, allow_legacy=True)
+        from .production import checkpoint as verify_checkpoint
+
+        verify_checkpoint(checkpoint)
+        print(
+            "Inference",
+            texture_mode(cfg, allow_legacy=cfg["fixture"]),
+            "fixture" if cfg["fixture"] else "V5.1 C",
+            checkpoint["manifest"],
+        )
         self.phase = checkpoint["phase"]
         self.weights = checkpoint.get("weights")
         if checkpoint.get("kind", "production") != "production" or checkpoint.get(

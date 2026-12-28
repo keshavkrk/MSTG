@@ -93,7 +93,7 @@ def arguments():
     )
     for flag in ("root", "data", "out", "config", "checkpoint", "baseline", "image", "init-from"):
         parser.add_argument("--" + flag, type=Path)
-    parser.add_argument("--angle", type=int, default=75)
+    parser.add_argument("--angle", type=int)
     parser.add_argument("--box", type=int, nargs=3, metavar=("LEFT", "TOP", "SIDE"))
     parser.add_argument("--name")
     parser.add_argument("--steps", type=int)
@@ -101,7 +101,11 @@ def arguments():
         parser.add_argument("--" + flag, action="store_true")
     parser.add_argument("--profile", choices=PROFILES)
     parser.add_argument("--texture", choices=["local_stats", "qco_v1"])
-    parser.add_argument("--allow-legacy-texture", action="store_true", help="Explicitly authorize legacy/experimental local_stats runs")
+    parser.add_argument(
+        "--allow-legacy-texture",
+        action="store_true",
+        help="Explicitly authorize legacy/experimental local_stats runs",
+    )
     parser.add_argument("--fgdb", choices=["equation5"])
     parser.add_argument("--approved-manifest")
     parser.add_argument("--authorize-training", action="store_true")
@@ -171,6 +175,12 @@ def main():
         "a4000" if config.stem in {"ablation", "evaluation", "inference"} else config.stem
     )
     device = cfg["device"]
+    if (
+        not cfg["fixture"]
+        and args.out is None
+        and cmd not in ("weights", "check", "env", "inspect")
+    ):
+        out = Path("outputs/production/available472/v5_1_qco_v1")
     if cmd == "weights":
         return install(Path(cfg["weights"]))
     if cmd in ("env", "check"):
@@ -192,9 +202,11 @@ def main():
             from .demo import build
 
             return build(path, args.baseline, device).launch(server_name="127.0.0.1", share=False)
-        if args.image is None:
-            parser.error("--image is required")
+        if args.image is None or args.angle is None:
+            parser.error("--image and known --angle are required")
         net = Predictor(path, device)
+        if net.cfg["fixture"] != cfg["fixture"]:
+            parser.error("Fixture inference requires its explicit fixture configuration")
         with Image.open(args.image) as im:
             preview, stages, final, d = net.predict(im, args.angle, args.box, args.prepared)
         folder = out / "inference"
@@ -210,6 +222,15 @@ def main():
         )
         print(folder, len(stages), "steps", d)
         return
+    if not cfg["fixture"] and cmd != "inspect":
+        from .production import DATA
+
+        if args.root or cmd in ("prepare", "review"):
+            parser.error(
+                "Use python -m preprocessing for V5.1. Production requires certified --data"
+            )
+        args.data = args.data or DATA
+        cfg["approved_manifest"] = (args.approved_manifest or "").lower()
     if (args.root is None) == (args.data is None) or (
         args.data and cmd in ("inspect", "review", "prepare")
     ):
@@ -232,10 +253,23 @@ def main():
         and not any((directory(out, p) / "latest.pt").is_file() for p in cfg["workflow"])
     ):
         parser.error("No saved phase in this workflow. Check --out and --config.")
+    if not cfg["fixture"]:
+        from .production import preflight
+
+        preflight(
+            cfg,
+            args.data / "manifest.csv",
+            args.name or args.pilot_phase or cmd,
+            args.init_from or args.checkpoint or ("resume" if args.resume else "see phase"),
+        )
     manifest = (
-        verify_portable(args.data, cfg, args.approved_manifest)
-        if args.data
-        else prepare(args.root, out / "data", cfg, args.approve_crops, args.preview)
+        args.data / "manifest.csv"
+        if not cfg["fixture"]
+        else (
+            verify_portable(args.data, cfg, args.approved_manifest)
+            if args.data
+            else prepare(args.root, out / "data", cfg, args.approve_crops, args.preview)
+        )
     )
     if manifest is None:
         if cmd != "prepare":
